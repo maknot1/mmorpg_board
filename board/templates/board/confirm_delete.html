@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Удаление{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>Подтверждение удаления ⚠️</h1>
+        <p>Это действие нельзя отменить.</p>
+    </div>
+</section>
+
+<section class="card" style="max-width: 720px; margin: 0 auto 40px;">
+    <h2>Удалить {{ type }}?</h2>
+    <p class="card-muted">{{ object }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="button-danger">Да, удалить</button>
+            <a href="{% url 'ad_list' %}">Отмена</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

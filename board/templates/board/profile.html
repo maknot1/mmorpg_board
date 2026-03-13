@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Профиль{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>Профиль игрока</h1>
+        <p>
+            Здесь можно управлять подпиской на новостные письма и быстро перейти к своим объявлениям.
+        </p>
+    </div>
+</section>
+
+<section class="grid grid-2">
+    <div class="card">
+        <h2>Настройки</h2>
+        <form method="post">
+            {% csrf_token %}
+            <label style="display:flex; gap:10px; align-items:center; color:var(--text);">
+                {{ form.receive_newsletters }}
+                Получать новостные рассылки
+            </label>
+            <div class="actions">
+                <button type="submit" class="button-primary">Сохранить</button>
+            </div>
+        </form>
+
+        <div class="card" style="margin-top:16px;">
+            <h3>Данные аккаунта</h3>
+            <p class="card-muted">Username: {{ user.username }}</p>
+            <p class="card-muted">Email: {{ user.email }}</p>
+            <p class="card-muted">
+                Email подтвержден:
+                {% if user.profile.email_confirmed %}Да ✅{% else %}Нет ❌{% endif %}
+            </p>
+            {% if user.profile.email_confirmed_at %}
+                <p class="card-muted">Подтвержден: {{ user.profile.email_confirmed_at|date:"d.m.Y H:i" }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Мои объявления</h2>
+        <div class="list" style="margin-top: 0;">
+            {% for ad in my_ads %}
+                <div class="card">
+                    <div class="ad-meta">
+                        <span class="badge">🏷️ {{ ad.category }}</span>
+                        <span>🕒 {{ ad.created_at|date:"d.m.Y H:i" }}</span>
+                    </div>
+                    <h3>{{ ad.title }}</h3>
+                    <div class="actions">
+                        <a href="{% url 'ad_detail' ad.pk %}">Открыть</a>
+                        <a href="{% url 'response_dashboard' %}?ad={{ ad.pk }}">Отклики</a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="empty">У вас пока нет объявлений.</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

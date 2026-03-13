@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Объявления{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>Найдите группу, гильдию, крафтера или рейд-состав 🎮</h1>
+        <p>
+            Публикуйте объявления, откликайтесь на предложения других игроков и управляйте всеми откликами в личном кабинете.
+        </p>
+    </div>
+</section>
+
+<section class="card">
+    <form method="get" class="filters">
+        <div>
+            <label for="q">Поиск</label>
+            <input type="text" name="q" id="q" value="{{ query }}" placeholder="Заголовок или текст объявления">
+        </div>
+        <div>
+            <label for="category">Категория</label>
+            <select name="category" id="category">
+                <option value="">Все категории</option>
+                {% for value, label in categories %}
+                    <option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="actions" style="align-self:end;">
+            <button type="submit" class="button-primary">Показать</button>
+        </div>
+    </form>
+</section>
+
+<section class="list">
+    {% for ad in ads %}
+        <article class="card ad-card">
+            <div class="ad-meta">
+                <span class="badge">🏷️ {{ ad.category }}</span>
+                <span>👤 {{ ad.author.username }}</span>
+                <span>🕒 {{ ad.created_at|date:"d.m.Y H:i" }}</span>
+                <span>💬 {{ ad.responses.count }} откл.</span>
+            </div>
+            <div>
+                <h2 style="margin-bottom: 10px;">
+                    <a href="{% url 'ad_detail' ad.pk %}">{{ ad.title }}</a>
+                </h2>
+                <div class="card-muted">
+                    {{ ad.content|striptags|truncatechars:220 }}
+                </div>
+            </div>
+            <div class="actions">
+                <a class="button-primary" href="{% url 'ad_detail' ad.pk %}">Открыть</a>
+                {% if user == ad.author %}
+                    <a href="{% url 'ad_edit' ad.pk %}">Редактировать</a>
+                {% endif %}
+            </div>
+        </article>
+    {% empty %}
+        <div class="card empty">
+            По вашему запросу ничего не найдено.
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

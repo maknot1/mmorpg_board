@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ ad.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <div class="ad-meta" style="margin-bottom: 10px;">
+            <span class="badge">🏷️ {{ ad.category }}</span>
+            <span>👤 {{ ad.author.username }}</span>
+            <span>🕒 {{ ad.created_at|date:"d.m.Y H:i" }}</span>
+            <span>🔁 {{ ad.updated_at|date:"d.m.Y H:i" }}</span>
+        </div>
+        <h1>{{ ad.title }}</h1>
+        <div class="actions" style="margin-top: 16px;">
+            <a href="{% url 'ad_list' %}">← Назад</a>
+            {% if user == ad.author %}
+                <a href="{% url 'ad_edit' ad.pk %}">Редактировать</a>
+                <a href="{% url 'ad_delete' ad.pk %}" class="button-danger">Удалить</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="split">
+    <article class="card">
+        <h2>Содержимое объявления</h2>
+        <div class="rich-content">{{ ad.content|safe }}</div>
+    </article>
+
+    <aside class="card">
+        {% if user == ad.author %}
+            <h2>Управление</h2>
+            <p class="card-muted">
+                Это ваше объявление. Все отклики находятся в личном кабинете.
+            </p>
+            <div class="actions">
+                <a class="button-primary" href="{% url 'response_dashboard' %}?ad={{ ad.pk }}">Открыть отклики</a>
+                <a href="{% url 'ad_edit' ad.pk %}">Изменить объявление</a>
+            </div>
+        {% elif can_respond %}
+            <h2>Откликнуться</h2>
+            <form method="post" action="{% url 'add_response' ad.pk %}">
+                {% csrf_token %}
+                {{ response_form.non_field_errors }}
+                <div>
+                    <label for="{{ response_form.text.id_for_label }}">Текст отклика</label>
+                    {{ response_form.text }}
+                    {{ response_form.text.errors }}
+                </div>
+                <button type="submit" class="button-success">Отправить отклик</button>
+            </form>
+        {% else %}
+            <h2>Действия</h2>
+            <p class="card-muted">
+                Чтобы отправить отклик, войдите в аккаунт.
+            </p>
+            <div class="actions">
+                <a class="button-primary" href="{% url 'login' %}">Войти</a>
+                <a href="{% url 'register' %}">Регистрация</a>
+            </div>
+        {% endif %}
+    </aside>
+</section>
+{% endblock %}

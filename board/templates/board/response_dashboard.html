@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Отклики{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>Отклики на ваши объявления 📬</h1>
+        <p>
+            Здесь можно фильтровать отклики по объявлениям, принимать их и удалять ненужные.
+        </p>
+    </div>
+</section>
+
+<section class="card">
+    <form method="get" id="filterForm">
+        <div>
+            <label for="adFilter">Фильтр по объявлению</label>
+            <select name="ad" id="adFilter">
+                <option value="">Все мои объявления</option>
+                {% for ad in user_ads %}
+                    <option value="{{ ad.pk }}" {% if selected_ad_id == ad.pk|stringformat:"s" %}selected{% endif %}>{{ ad.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </form>
+</section>
+
+<section class="list">
+    {% for response in responses %}
+        <article class="card">
+            <div class="ad-meta">
+                <span class="badge {% if response.status == 'accepted' %}status-accepted{% else %}status-pending{% endif %}">
+                    {% if response.status == 'accepted' %}✅ {{ response.get_status_display }}{% else %}🕓 {{ response.get_status_display }}{% endif %}
+                </span>
+                <span>📌 {{ response.ad.title }}</span>
+                <span>👤 {{ response.author.username }}</span>
+                <span>🕒 {{ response.created_at|date:"d.m.Y H:i" }}</span>
+            </div>
+
+            <div class="rich-content">{{ response.text|linebreaks }}</div>
+
+            <div class="actions">
+                {% if response.status != 'accepted' %}
+                    <form method="post" action="{% url 'accept_response' response.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="button-success">Принять</button>
+                    </form>
+                {% endif %}
+
+                <form method="post" action="{% url 'delete_response' response.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="button-danger">Удалить</button>
+                </form>
+
+                <a href="{% url 'ad_detail' response.ad.pk %}">Открыть объявление</a>
+            </div>
+        </article>
+    {% empty %}
+        <div class="card empty">
+            Откликов пока нет.
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}
+
+{% block extra_script %}
+    const adFilter = document.getElementById("adFilter");
+    const filterForm = document.getElementById("filterForm");
+
+    if (adFilter && filterForm) {
+        adFilter.addEventListener("change", function () {
+            filterForm.submit();
+        });
+    }
+{% endblock %}

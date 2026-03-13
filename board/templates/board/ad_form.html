@@ -1,0 +1,842 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block extra_style %}
+<style>
+    .editor-shell {
+        display: grid;
+        gap: 14px;
+    }
+
+    .editor-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .editor-mode-switch {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .mode-btn {
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,0.04);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: 0.2s ease;
+        font-size: 14px;
+    }
+
+    .mode-btn:hover {
+        border-color: rgba(124,92,255,0.45);
+    }
+
+    .mode-btn.active {
+        background: linear-gradient(135deg, rgba(124,92,255,0.25), rgba(90,125,255,0.22));
+        border-color: rgba(124,92,255,0.55);
+        box-shadow: 0 10px 24px rgba(124,92,255,0.16);
+    }
+
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: rgba(255,255,255,0.03);
+    }
+
+    .toolbar-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-right: 10px;
+        margin-right: 2px;
+        border-right: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .toolbar-group:last-child {
+        border-right: 0;
+        padding-right: 0;
+    }
+
+    .tool-btn,
+    .tool-select {
+        min-height: 40px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.10);
+        background: linear-gradient(180deg, rgba(31,37,64,0.96), rgba(23,27,46,0.96));
+        color: var(--text);
+        padding: 10px 12px;
+        cursor: pointer;
+        transition: 0.2s ease;
+        font-size: 14px;
+    }
+
+    .tool-btn:hover,
+    .tool-select:hover {
+        border-color: rgba(124,92,255,0.45);
+        transform: translateY(-1px);
+    }
+
+    .tool-btn:focus,
+    .tool-select:focus {
+        outline: none;
+        border-color: rgba(124,92,255,0.7);
+        box-shadow: 0 0 0 4px rgba(124,92,255,0.12);
+    }
+
+    .editor-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .editor-layout.mode-split {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .editor-pane {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255,255,255,0.03);
+        overflow: hidden;
+        min-height: 420px;
+    }
+
+    .pane-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255,255,255,0.02);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .pane-head strong {
+        font-size: 14px;
+    }
+
+    .pane-head span {
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    .editor-surface {
+        min-height: 360px;
+        padding: 18px;
+        outline: none;
+        line-height: 1.7;
+        color: var(--text);
+    }
+
+    .editor-surface:empty:before {
+        content: attr(data-placeholder);
+        color: rgba(183,191,220,0.8);
+    }
+
+    .editor-surface h1,
+    .editor-surface h2,
+    .editor-surface h3,
+    .editor-surface p,
+    .editor-surface ul,
+    .editor-surface ol,
+    .editor-surface blockquote,
+    .editor-surface figure {
+        margin-top: 0;
+    }
+
+    .editor-surface img,
+    .preview-box img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 14px;
+        display: block;
+        margin: 10px 0;
+    }
+
+    .editor-surface iframe,
+    .editor-surface video,
+    .preview-box iframe,
+    .preview-box video {
+        width: 100%;
+        min-height: 320px;
+        border: 0;
+        border-radius: 16px;
+        background: #0b0e18;
+        margin: 10px 0;
+    }
+
+    .editor-surface blockquote,
+    .preview-box blockquote {
+        margin: 12px 0;
+        padding: 14px 16px;
+        border-left: 4px solid var(--accent);
+        background: rgba(124,92,255,0.08);
+        border-radius: 0 14px 14px 0;
+        color: #e6eaff;
+    }
+
+    .editor-surface .content-note,
+    .preview-box .content-note {
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: rgba(49,208,170,0.10);
+        border: 1px solid rgba(49,208,170,0.22);
+        margin: 12px 0;
+    }
+
+    .editor-surface .content-card,
+    .preview-box .content-card {
+        padding: 16px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        margin: 12px 0;
+    }
+
+    .code-editor {
+        width: 100%;
+        min-height: 360px;
+        border: 0;
+        outline: none;
+        resize: vertical;
+        padding: 18px;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 14px;
+        line-height: 1.6;
+        background: transparent;
+        color: #edf1ff;
+    }
+
+    .preview-box {
+        min-height: 360px;
+        padding: 18px;
+        overflow: auto;
+        line-height: 1.7;
+        color: var(--text);
+    }
+
+    .preview-placeholder {
+        color: var(--muted);
+    }
+
+    .quick-insert {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .quick-btn {
+        border: 1px solid rgba(255,255,255,0.08);
+        background: rgba(255,255,255,0.03);
+        border-radius: 14px;
+        padding: 12px;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .quick-btn:hover {
+        border-color: rgba(124,92,255,0.4);
+        transform: translateY(-1px);
+    }
+
+    .quick-btn strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 14px;
+    }
+
+    .quick-btn span {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .editor-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .stat-box {
+        padding: 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: rgba(255,255,255,0.03);
+    }
+
+    .stat-box strong {
+        display: block;
+        font-size: 20px;
+        margin-bottom: 6px;
+    }
+
+    .stat-box span {
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    .native-content-field {
+        display: none;
+    }
+
+    .editor-tips {
+        margin: 0;
+        padding-left: 18px;
+        color: var(--muted);
+        display: grid;
+        gap: 6px;
+        font-size: 14px;
+    }
+
+    .hidden-pane {
+        display: none;
+    }
+
+    @media (max-width: 1100px) {
+        .quick-insert,
+        .editor-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 900px) {
+        .editor-layout.mode-split {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .quick-insert,
+        .editor-stats {
+            grid-template-columns: 1fr;
+        }
+
+        .toolbar-group {
+            border-right: 0;
+            padding-right: 0;
+        }
+    }
+    .editor-surface.is-uploading {
+        opacity: 0.7;
+        pointer-events: none;
+    }
+
+    .upload-hint {
+        color: var(--muted);
+        font-size: 13px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>{{ page_title }} ✍️</h1>
+        <p>
+            Удобный редактор для объявлений: визуальный режим, HTML-режим, live preview, картинки, встроенные видео и iframe.
+        </p>
+    </div>
+</section>
+
+<section class="split">
+    <div class="card">
+        <form method="post" id="adForm">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <div>
+                <label for="{{ form.title.id_for_label }}">Заголовок</label>
+                {{ form.title }}
+                {{ form.title.errors }}
+            </div>
+
+            <div>
+                <label for="{{ form.category.id_for_label }}">Категория</label>
+                {{ form.category }}
+                {{ form.category.errors }}
+            </div>
+
+            <div class="native-content-field">
+                {{ form.content }}
+            </div>
+
+            <div>
+                <label>Содержимое объявления</label>
+
+                <div class="editor-shell">
+                    <div class="editor-topbar">
+                        <div class="editor-mode-switch">
+                            <button type="button" class="mode-btn active" data-mode="visual">Визуальный</button>
+                            <button type="button" class="mode-btn" data-mode="split">Split</button>
+                            <button type="button" class="mode-btn" data-mode="html">HTML</button>
+                        </div>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="toolbar-group">
+                            <select class="tool-select" id="formatBlockSelect">
+                                <option value="">Формат</option>
+                                <option value="P">Абзац</option>
+                                <option value="H2">Заголовок H2</option>
+                                <option value="H3">Заголовок H3</option>
+                            </select>
+                            <button type="button" class="tool-btn" data-command="bold"><strong>B</strong></button>
+                            <button type="button" class="tool-btn" data-command="italic"><em>I</em></button>
+                            <button type="button" class="tool-btn" data-command="underline"><u>U</u></button>
+                        </div>
+
+                        <div class="toolbar-group">
+                            <button type="button" class="tool-btn" data-command="insertUnorderedList">• Список</button>
+                            <button type="button" class="tool-btn" data-command="insertOrderedList">1. Список</button>
+                            <button type="button" class="tool-btn" data-command="formatBlock" data-value="BLOCKQUOTE">❝ Цитата</button>
+                            <button type="button" class="tool-btn" data-command="removeFormat">Очистить</button>
+                        </div>
+
+                        <div class="toolbar-group">
+                            <button type="button" class="tool-btn" id="addLinkBtn">Ссылка</button>
+                            <button type="button" class="tool-btn" id="addImageBtn">Картинка URL</button>
+                            <button type="button" class="tool-btn" id="uploadImageBtn">Загрузить файл</button>
+                            <button type="button" class="tool-btn" id="addYoutubeBtn">YouTube</button>
+                            <button type="button" class="tool-btn" id="addIframeBtn">iframe</button>
+                        </div>
+
+                        <input type="file" id="imageUploadInput" accept="image/*" hidden>
+
+                        <div class="toolbar-group">
+                            <button type="button" class="tool-btn" id="undoBtn">↶ Undo</button>
+                            <button type="button" class="tool-btn" id="redoBtn">↷ Redo</button>
+                        </div>
+                    </div>
+
+                    <div class="editor-layout mode-visual" id="editorLayout">
+                        <div class="editor-pane" id="visualPane">
+                            <div class="pane-head">
+                                <strong>Визуальный редактор</strong>
+                                <span>Пиши как в обычном конструкторе</span>
+                            </div>
+                            <div
+                                id="visualEditor"
+                                class="editor-surface"
+                                contenteditable="true"
+                                data-placeholder="Напиши объявление. Можно добавить картинку, встроенное видео, iframe, блоки с описанием, списки и ссылки."
+                            ></div>
+                        </div>
+
+                        <div class="editor-pane hidden-pane" id="codePane">
+                            <div class="pane-head">
+                                <strong>HTML-код</strong>
+                                <span>Ручная правка разметки</span>
+                            </div>
+                            <textarea id="codeEditor" class="code-editor" spellcheck="false" placeholder="Здесь можно редактировать чистый HTML."></textarea>
+                        </div>
+                    </div>
+
+                    {{ form.content.errors }}
+
+                    <div class="quick-insert">
+                        <button type="button" class="quick-btn" data-snippet="note">
+                            <strong>Инфо-блок</strong>
+                            <span>Аккуратный блок с важной информацией</span>
+                        </button>
+                        <button type="button" class="quick-btn" data-snippet="card">
+                            <strong>Карточка</strong>
+                            <span>Блок для условий, цены или описания</span>
+                        </button>
+                        <button type="button" class="quick-btn" data-snippet="divider">
+                            <strong>Разделитель</strong>
+                            <span>Визуально разделяет части объявления</span>
+                        </button>
+                        <button type="button" class="quick-btn" data-snippet="cta">
+                            <strong>Блок отклика</strong>
+                            <span>Готовый призыв к действию</span>
+                        </button>
+                    </div>
+
+                    <div class="editor-stats">
+                        <div class="stat-box">
+                            <strong id="textLength">0</strong>
+                            <span>символов текста</span>
+                        </div>
+                        <div class="stat-box">
+                            <strong id="blockCount">0</strong>
+                            <span>блоков контента</span>
+                        </div>
+                        <div class="stat-box">
+                            <strong id="imageCount">0</strong>
+                            <span>изображений</span>
+                        </div>
+                        <div class="stat-box">
+                            <strong id="embedCount">0</strong>
+                            <span>видео / iframe</span>
+                        </div>
+                    </div>
+
+                    <ul class="editor-tips">
+                        <li>Для обычной работы используй вкладку "Визуальный".</li>
+                        <li>Если нужно вставить готовый код, переключайся на "HTML".</li>
+                        <li>YouTube-ссылку можно вставить кнопкой "YouTube" - она сама превратится во встраиваемое видео.</li>
+                        <li>Изображения вставляются по прямой ссылке на файл.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="button-primary">{{ submit_text }}</button>
+                <a href="{% url 'ad_list' %}">Отмена</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>Предпросмотр</h2>
+        <div id="preview" class="preview-box">
+            <div class="preview-placeholder">Здесь появится живой предпросмотр объявления.</div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_script %}
+const uploadImageBtn = document.getElementById("uploadImageBtn");
+const imageUploadInput = document.getElementById("imageUploadInput");
+const hiddenTextarea = document.getElementById("id_content");
+const visualEditor = document.getElementById("visualEditor");
+const codeEditor = document.getElementById("codeEditor");
+const preview = document.getElementById("preview");
+const editorLayout = document.getElementById("editorLayout");
+const visualPane = document.getElementById("visualPane");
+const codePane = document.getElementById("codePane");
+const adForm = document.getElementById("adForm");
+const modeButtons = document.querySelectorAll("[data-mode]");
+const formatBlockSelect = document.getElementById("formatBlockSelect");
+
+const textLength = document.getElementById("textLength");
+const blockCount = document.getElementById("blockCount");
+const imageCount = document.getElementById("imageCount");
+const embedCount = document.getElementById("embedCount");
+
+function escapeAttr(value) {
+    return String(value || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
+function focusVisualEditor() {
+    if (!visualEditor) return;
+    visualEditor.focus();
+}
+
+function insertHtml(html) {
+    focusVisualEditor();
+    document.execCommand("insertHTML", false, html);
+    syncFromVisual();
+}
+
+function execEditorCommand(command, value = null) {
+    focusVisualEditor();
+    document.execCommand(command, false, value);
+    syncFromVisual();
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+
+            if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+async function uploadImageFile(file) {
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    visualEditor.classList.add("is-uploading");
+
+    try {
+        const response = await fetch("{% url 'upload_editor_image' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCookie("csrftoken"),
+            },
+            body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error("Не удалось загрузить изображение.");
+        }
+
+        const altText = window.prompt("Alt-текст для изображения", file.name || "") || "";
+
+        insertHtml(
+            '<figure>' +
+                '<img src="' + escapeAttr(data.url) + '" alt="' + escapeAttr(altText) + '">' +
+                (altText ? '<figcaption>' + altText + '</figcaption>' : '') +
+            '</figure><p></p>'
+        );
+    } catch (error) {
+        window.alert(error.message || "Ошибка загрузки изображения.");
+    } finally {
+        visualEditor.classList.remove("is-uploading");
+        imageUploadInput.value = "";
+    }
+}
+
+uploadImageBtn?.addEventListener("click", function () {
+    imageUploadInput?.click();
+});
+
+imageUploadInput?.addEventListener("change", function () {
+    const file = this.files && this.files[0] ? this.files[0] : null;
+    uploadImageFile(file);
+});
+
+function normalizeHtml(html) {
+    if (!html) return "";
+    const cleaned = html.trim();
+    if (cleaned === "<br>") return "";
+    return cleaned;
+}
+
+function setPreview(html) {
+    const source = normalizeHtml(html);
+    if (!source) {
+        preview.innerHTML = '<div class="preview-placeholder">Здесь появится живой предпросмотр объявления.</div>';
+        return;
+    }
+    preview.innerHTML = source;
+}
+
+function updateStats(html) {
+    const temp = document.createElement("div");
+    temp.innerHTML = html || "";
+
+    const text = (temp.textContent || temp.innerText || "").trim();
+    const blocks = temp.querySelectorAll("p, h1, h2, h3, h4, ul, ol, li, blockquote, figure, div, section").length;
+    const images = temp.querySelectorAll("img").length;
+    const embeds = temp.querySelectorAll("iframe, video").length;
+
+    textLength.textContent = text.length;
+    blockCount.textContent = blocks;
+    imageCount.textContent = images;
+    embedCount.textContent = embeds;
+}
+
+function syncFromVisual() {
+    const html = normalizeHtml(visualEditor.innerHTML);
+    codeEditor.value = html;
+    hiddenTextarea.value = html;
+    setPreview(html);
+    updateStats(html);
+}
+
+function syncFromCode() {
+    const html = normalizeHtml(codeEditor.value);
+    visualEditor.innerHTML = html;
+    hiddenTextarea.value = html;
+    setPreview(html);
+    updateStats(html);
+}
+
+function setMode(mode) {
+    editorLayout.classList.remove("mode-visual", "mode-split", "mode-html");
+    editorLayout.classList.add("mode-" + mode);
+
+    modeButtons.forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+    });
+
+    if (mode === "visual") {
+        visualPane.classList.remove("hidden-pane");
+        codePane.classList.add("hidden-pane");
+    } else if (mode === "html") {
+        visualPane.classList.add("hidden-pane");
+        codePane.classList.remove("hidden-pane");
+    } else {
+        visualPane.classList.remove("hidden-pane");
+        codePane.classList.remove("hidden-pane");
+    }
+}
+
+function getYoutubeEmbedUrl(url) {
+    if (!url) return "";
+    const trimmed = url.trim();
+
+    if (trimmed.includes("youtube.com/embed/")) {
+        return trimmed;
+    }
+
+    const shortMatch = trimmed.match(/youtu\.be\/([a-zA-Z0-9_-]{6,})/);
+    if (shortMatch) {
+        return "https://www.youtube.com/embed/" + shortMatch[1];
+    }
+
+    const watchMatch = trimmed.match(/[?&]v=([a-zA-Z0-9_-]{6,})/);
+    if (watchMatch) {
+        return "https://www.youtube.com/embed/" + watchMatch[1];
+    }
+
+    const shortsMatch = trimmed.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{6,})/);
+    if (shortsMatch) {
+        return "https://www.youtube.com/embed/" + shortsMatch[1];
+    }
+
+    return trimmed;
+}
+
+document.querySelectorAll("[data-command]").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const command = this.dataset.command;
+        const value = this.dataset.value || null;
+        execEditorCommand(command, value);
+    });
+});
+
+if (formatBlockSelect) {
+    formatBlockSelect.addEventListener("change", function () {
+        if (!this.value) return;
+        execEditorCommand("formatBlock", this.value);
+        this.value = "";
+    });
+}
+
+document.getElementById("undoBtn")?.addEventListener("click", function () {
+    execEditorCommand("undo");
+});
+
+document.getElementById("redoBtn")?.addEventListener("click", function () {
+    execEditorCommand("redo");
+});
+
+document.getElementById("addLinkBtn")?.addEventListener("click", function () {
+    const url = window.prompt("Вставь ссылку", "https://");
+    if (!url) return;
+    execEditorCommand("createLink", url.trim());
+});
+
+document.getElementById("addImageBtn")?.addEventListener("click", function () {
+    const url = window.prompt("Вставь прямую ссылку на изображение", "https://");
+    if (!url) return;
+
+    const alt = window.prompt("Alt-текст для изображения", "") || "";
+    insertHtml(
+        '<figure>' +
+            '<img src="' + escapeAttr(url.trim()) + '" alt="' + escapeAttr(alt) + '">' +
+            (alt ? '<figcaption>' + alt + '</figcaption>' : '') +
+        '</figure><p></p>'
+    );
+});
+
+document.getElementById("addYoutubeBtn")?.addEventListener("click", function () {
+    const url = window.prompt("Вставь ссылку на YouTube", "https://www.youtube.com/watch?v=");
+    if (!url) return;
+
+    const embedUrl = getYoutubeEmbedUrl(url);
+    insertHtml(
+        '<div class="content-card">' +
+            '<iframe src="' + escapeAttr(embedUrl) + '" title="YouTube video" allowfullscreen></iframe>' +
+        '</div><p></p>'
+    );
+});
+
+document.getElementById("addIframeBtn")?.addEventListener("click", function () {
+    const url = window.prompt("Вставь ссылку для iframe", "https://");
+    if (!url) return;
+
+    insertHtml(
+        '<div class="content-card">' +
+            '<iframe src="' + escapeAttr(url.trim()) + '" title="Embedded content"></iframe>' +
+        '</div><p></p>'
+    );
+});
+
+document.querySelectorAll("[data-snippet]").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const snippet = this.dataset.snippet;
+
+        if (snippet === "note") {
+            insertHtml(
+                '<div class="content-note"><strong>Важно:</strong> Здесь можно указать ключевые условия, требования или подробности.</div><p></p>'
+            );
+        }
+
+        if (snippet === "card") {
+            insertHtml(
+                '<div class="content-card"><h3>Дополнительная информация</h3><p>Укажи здесь цену, условия, расписание, сервер, класс персонажа или другие детали.</p></div><p></p>'
+            );
+        }
+
+        if (snippet === "divider") {
+            insertHtml('<hr><p></p>');
+        }
+
+        if (snippet === "cta") {
+            insertHtml(
+                '<div class="content-card"><h3>Как откликнуться</h3><p>Напиши отклик под объявлением и укажи свой игровой опыт, роль и удобное время для связи.</p></div><p></p>'
+            );
+        }
+    });
+});
+
+modeButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+        setMode(this.dataset.mode);
+    });
+});
+
+visualEditor?.addEventListener("input", syncFromVisual);
+visualEditor?.addEventListener("blur", syncFromVisual);
+
+codeEditor?.addEventListener("input", syncFromCode);
+codeEditor?.addEventListener("blur", syncFromCode);
+
+visualEditor?.addEventListener("paste", function () {
+    setTimeout(syncFromVisual, 10);
+});
+
+adForm?.addEventListener("submit", function () {
+    if (!hiddenTextarea) return;
+    if (!codePane.classList.contains("hidden-pane") && document.activeElement === codeEditor) {
+        hiddenTextarea.value = normalizeHtml(codeEditor.value);
+    } else {
+        hiddenTextarea.value = normalizeHtml(visualEditor.innerHTML);
+    }
+});
+
+if (hiddenTextarea) {
+    const initialHtml = normalizeHtml(hiddenTextarea.value);
+    visualEditor.innerHTML = initialHtml;
+    codeEditor.value = initialHtml;
+    setPreview(initialHtml);
+    updateStats(initialHtml);
+}
+
+setMode("visual");
+{% endblock %}

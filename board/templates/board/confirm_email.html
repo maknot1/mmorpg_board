@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение email{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-card">
+        <h1>Подтверждение email 📩</h1>
+        <p>
+            Введите email и шестизначный код из письма. Код действует 30 минут.
+        </p>
+    </div>
+</section>
+
+<section class="grid grid-2" style="margin-bottom: 40px; align-items:start;">
+    <section class="card">
+        <h2>Подтвердить email</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <div>
+                <label for="{{ form.email.id_for_label }}">Email</label>
+                {{ form.email }}
+                {{ form.email.errors }}
+            </div>
+
+            <div>
+                <label for="{{ form.code.id_for_label }}">Код подтверждения</label>
+                {{ form.code }}
+                {{ form.code.errors }}
+            </div>
+
+            <div class="actions">
+                <button type="submit" class="button-success">Подтвердить</button>
+                <a href="{% url 'register' %}">Вернуться к регистрации</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Не пришло письмо?</h2>
+        <p class="card-muted">
+            Запросите новый код. Он будет отправлен на этот же адрес.
+        </p>
+        <form method="post" action="{% url 'resend_verification_code' %}">
+            {% csrf_token %}
+            <div>
+                <label for="{{ resend_form.email.id_for_label }}">Email</label>
+                {{ resend_form.email }}
+                {{ resend_form.email.errors }}
+            </div>
+            <div class="actions">
+                <button type="submit" class="button-primary">Отправить код повторно</button>
+            </div>
+        </form>
+        <div class="card" style="margin-top:16px;">
+            <h3>Проверьте</h3>
+            <ul class="helptext" style="padding-left:18px;">
+                <li>папку «Входящие»</li>
+                <li>папку «Спам»</li>
+                <li>правильность email при регистрации</li>
+            </ul>
+        </div>
+    </section>
+</section>
+{% endblock %}

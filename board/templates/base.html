@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MMORPG Fan Board{% endblock %}</title>
+    <style>
+        :root {
+            --bg: #0f1220;
+            --panel: #171b2e;
+            --panel-2: #1f2540;
+            --text: #edf1ff;
+            --muted: #b7bfdc;
+            --line: rgba(255,255,255,0.08);
+            --accent: #7c5cff;
+            --accent-2: #31d0aa;
+            --danger: #ff6b6b;
+            --warning: #ffd166;
+            --success: #47d18c;
+            --shadow: 0 20px 50px rgba(0,0,0,0.25);
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(124,92,255,0.15), transparent 30%),
+                radial-gradient(circle at top right, rgba(49,208,170,0.12), transparent 25%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        a { color: inherit; text-decoration: none; }
+        img { max-width: 100%; height: auto; }
+
+        .container {
+            width: min(1120px, calc(100% - 32px));
+            margin: 0 auto;
+        }
+
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            backdrop-filter: blur(12px);
+            background: rgba(15,18,32,0.82);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            min-height: 74px;
+        }
+
+        .brand {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .brand small {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            font-weight: 400;
+            margin-top: 4px;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .nav a,
+        .button,
+        button,
+        input[type="submit"] {
+            border: 0;
+            cursor: pointer;
+            color: var(--text);
+            background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+            padding: 12px 16px;
+            border-radius: 14px;
+            transition: 0.2s ease;
+            border: 1px solid var(--line);
+            font-size: 14px;
+        }
+
+        .nav a:hover,
+        .button:hover,
+        button:hover,
+        input[type="submit"]:hover {
+            transform: translateY(-1px);
+            border-color: rgba(124,92,255,0.45);
+        }
+
+        .button-primary {
+            background: linear-gradient(135deg, var(--accent), #5a7dff);
+        }
+
+        .button-success {
+            background: linear-gradient(135deg, var(--accent-2), #158f70);
+        }
+
+        .button-danger {
+            background: linear-gradient(135deg, #ff7373, #d64f4f);
+        }
+
+        .hero {
+            padding: 32px 0 8px;
+        }
+
+        .hero-card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+            border: 1px solid var(--line);
+            border-radius: 26px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+        }
+
+        .hero h1 {
+            margin: 0 0 10px;
+            font-size: 34px;
+            line-height: 1.15;
+        }
+
+        .hero p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 16px;
+            max-width: 800px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 18px;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .card {
+            background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .card h2, .card h3 {
+            margin-top: 0;
+        }
+
+        .card-muted {
+            color: var(--muted);
+        }
+
+        .list {
+            display: grid;
+            gap: 16px;
+            margin: 24px 0 40px;
+        }
+
+        .ad-card {
+            display: grid;
+            gap: 14px;
+        }
+
+        .ad-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(124,92,255,0.14);
+            border: 1px solid rgba(124,92,255,0.28);
+            font-size: 12px;
+        }
+
+        .status-pending {
+            background: rgba(255,209,102,0.12);
+            border: 1px solid rgba(255,209,102,0.28);
+        }
+
+        .status-accepted {
+            background: rgba(71,209,140,0.12);
+            border: 1px solid rgba(71,209,140,0.28);
+        }
+
+        form {
+            display: grid;
+            gap: 14px;
+        }
+
+        label {
+            font-size: 14px;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.04);
+            color: var(--text);
+            outline: none;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: rgba(124,92,255,0.6);
+            box-shadow: 0 0 0 4px rgba(124,92,255,0.12);
+        }
+
+        .helptext, .form-help, .errors, ul.errorlist {
+            color: var(--muted);
+            font-size: 13px;
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
+        }
+
+        ul.errorlist {
+            color: #ffb3b3;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .filters {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr auto;
+            gap: 12px;
+        }
+
+        .messages {
+            display: grid;
+            gap: 10px;
+            margin: 18px 0 0;
+        }
+
+        .message {
+            padding: 14px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--line);
+            background: rgba(255,255,255,0.05);
+            position: relative;
+        }
+
+        .message.success {
+            border-color: rgba(71,209,140,0.35);
+            background: rgba(71,209,140,0.1);
+        }
+
+        .message.error {
+            border-color: rgba(255,107,107,0.35);
+            background: rgba(255,107,107,0.1);
+        }
+
+        .message.warning {
+            border-color: rgba(255,209,102,0.35);
+            background: rgba(255,209,102,0.08);
+        }
+
+        .rich-content {
+            line-height: 1.7;
+            color: #eef2ff;
+        }
+
+        .rich-content iframe,
+        .rich-content video {
+            width: 100%;
+            min-height: 320px;
+            border: 0;
+            border-radius: 16px;
+        }
+
+        .split {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 18px;
+        }
+
+        .preview {
+            min-height: 240px;
+            border: 1px dashed rgba(255,255,255,0.15);
+            border-radius: 16px;
+            padding: 16px;
+            background: rgba(255,255,255,0.02);
+            overflow: auto;
+        }
+
+        .footer {
+            color: var(--muted);
+            padding: 18px 0 36px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .mobile-toggle {
+            display: none;
+        }
+
+        .empty {
+            text-align: center;
+            color: var(--muted);
+            padding: 28px;
+        }
+
+        @media (max-width: 900px) {
+            .grid-2,
+            .split,
+            .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .header-row {
+                align-items: flex-start;
+                padding: 14px 0;
+            }
+
+            .mobile-toggle {
+                display: inline-flex;
+            }
+
+            .nav {
+                width: 100%;
+                display: none;
+            }
+
+            .nav.open {
+                display: flex;
+            }
+        }
+        html {
+            color-scheme: dark;
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            padding-right: 48px;
+            border: 1px solid rgba(255,255,255,0.10);
+            background:
+                linear-gradient(180deg, rgba(31,37,64,0.96), rgba(23,27,46,0.96)),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23edf1ff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat, no-repeat;
+            background-position: 0 0, calc(100% - 16px) 50%;
+            background-size: auto, 18px;
+            color: #edf1ff;
+        }
+
+        select:hover {
+            border-color: rgba(124,92,255,0.45);
+        }
+
+        select option {
+            background: #171b2e;
+            color: #edf1ff;
+        }
+
+        select option:checked,
+        select option[selected] {
+            background: #2a3563;
+            color: #ffffff;
+        }
+        {% block extra_style %}{% endblock %}
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-row">
+            <div class="brand">
+                ⚔️ MMORPG Fan Board
+                <small>Доска объявлений для игроков, гильдий и мастеров</small>
+            </div>
+
+            <button type="button" class="mobile-toggle" id="menuToggle">☰ Меню</button>
+
+            <nav class="nav" id="mainNav">
+                <a href="{% url 'ad_list' %}">Главная</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'ad_create' %}">Создать объявление</a>
+                    <a href="{% url 'response_dashboard' %}">Отклики</a>
+                    <a href="{% url 'profile' %}">Профиль</a>
+                    <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">Выйти</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'register' %}">Регистрация</a>
+                    <a href="{% url 'confirm_email' %}">Подтвердить email</a>
+                    <a href="{% url 'login' %}" class="button-primary">Войти</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+
+
+    <script>
+        const menuToggle = document.getElementById("menuToggle");
+        const mainNav = document.getElementById("mainNav");
+
+        if (menuToggle && mainNav) {
+            menuToggle.addEventListener("click", function () {
+                mainNav.classList.toggle("open");
+            });
+        }
+
+        document.querySelectorAll(".message").forEach(function (item) {
+            setTimeout(function () {
+                item.style.opacity = "0.88";
+            }, 2500);
+        });
+        {% block extra_script %}{% endblock %}
+    </script>
+</body>
+</html>
